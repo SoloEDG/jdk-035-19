@@ -19,8 +19,14 @@ export function createActor(start: Cell): Actor {
   return { cell: start, facing: "east", stance: "crouch" };
 }
 
-export function resolveCommand(level: Level, actor: Actor, command: Command, occupied: readonly Cell[]): Movement | null {
+/**
+ * sliderAt(step) 给出滑块在该子步（1 起）所在的格：
+ * 疾跑与滑块同回合经过一格可能先后错开，只有实际重叠才挡路。
+ */
+export function resolveCommand(level: Level, actor: Actor, command: Command, occupied: readonly Cell[],
+  sliderAt?: (step: number) => Cell | null): Movement | null {
   if (command.type === "wait") return { actor, crossed: [], footsteps: [] };
+  if (command.type !== "move") return null;
   const stance = stances[actor.stance];
   const crossed: Cell[] = [];
   const footsteps: Footstep[] = [];
@@ -28,6 +34,8 @@ export function resolveCommand(level: Level, actor: Actor, command: Command, occ
   for (let step = 0; step < stance.stride; step++) {
     const next = addCell(cell, directions[command.direction]);
     if (!isWalkable(level, next)) break;
+    const sliding = sliderAt?.(step + 1);
+    if (sliding && sameCell(sliding, next)) break;
     cell = next;
     crossed.push(cell);
     const volume = Math.max(0, stance.volume + terrainRules[terrainAt(level, cell)].noise);

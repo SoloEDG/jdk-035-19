@@ -1,8 +1,16 @@
 <script setup lang="ts">
-import { Check, Cpu, Flag } from "lucide-vue-next";
+import { computed } from "vue";
+import { Check, Cpu, Flag, Lightbulb } from "lucide-vue-next";
+import { cellLabel } from "@/shared/grid";
+import { coreLabels, type CoreState } from "@/features/core";
 import { phaseLabels, type Objective } from "../model/objective";
 
-defineProps<{ objective: Objective }>();
+const props = defineProps<{ objective: Objective; core: CoreState; hint: string | null }>();
+const coreText = computed(() => {
+  const core = props.core;
+  const base = coreLabels[core.status];
+  return core.status === "resting" ? `${base} · ${cellLabel(core.cell)}` : base;
+});
 </script>
 
 <template>
@@ -19,5 +27,7 @@ defineProps<{ objective: Objective }>();
         <Check v-if="objective.phase === 'escaped'" :size="17" /><Flag v-else :size="17" />抵达撤离点
       </li>
     </ol>
+    <div class="core-line" data-core-status><Cpu :size="14" /><span>核心：{{ coreText }}</span></div>
+    <p v-if="hint" class="core-hint"><Lightbulb :size="13" /><span>{{ hint }}</span></p>
   </section>
 </template>

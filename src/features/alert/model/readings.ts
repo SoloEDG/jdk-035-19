@@ -9,12 +9,23 @@ interface Sensor {
   readonly facing: Direction;
 }
 
+/** 瞥见滑行核心带来的警觉（低于看见玩家）。 */
+export const coreSpotGain = 15;
+
 export function measure(level: Level, sensors: readonly Sensor[], trace: readonly Cell[],
-  footsteps: readonly Footstep[], previous: readonly GuardPerception[], sightGain: number): GuardPerception[] {
+  footsteps: readonly Footstep[], previous: readonly GuardPerception[], sightGain: number,
+  sightings: readonly Cell[] = []): GuardPerception[] {
   const sounds = footsteps.map((step) => ({ step, field: soundField(level, step) }));
   return sensors.map((sensor) => {
     let visible: Cell | undefined;
     for (const cell of trace) if (canSee(level, sensor.cell, sensor.facing, cell)) visible = cell;
+
+    let coreSeen: Cell | undefined;
+    if (!visible) {
+      for (const cell of sightings) {
+        if (canSee(level, sensor.cell, sensor.facing, cell)) { coreSeen = cell; break; }
+      }
+    }
 
     let heard = 0;
     let soundCell: Cell | undefined;
@@ -26,10 +37,12 @@ export function measure(level: Level, sensors: readonly Sensor[], trace: readonl
       }
     }
     const points = previous.find((reading) => reading.id === sensor.id)?.points ?? 0;
-    const next = visible || heard > 0 ? points + (visible ? sightGain : 0) + heard * 8 : points - 21;
+    const gain = (visible ? sightGain : 0) + (coreSeen ? coreSpotGain : 0) + heard * 8;
+    const next = visible || coreSeen || heard > 0 ? points + gain : points - 21;
     const clue = visible ? { cell: visible, source: "sight" } as const
+      : coreSeen ? { cell: coreSeen, source: "sight" } as const
       : soundCell ? { cell: soundCell, source: "sound" } as const : null;
-    return { id: sensor.id, points: Math.max(0, Math.min(100, next)), sawPlayer: !!visible, heard, clue };
+    return { id: sensor.id, points: Math.max(0, Math.min(100, next)), sawPlayer: !!visible, sawCore: !!coreSeen, heard, clue };
   });
 }
 

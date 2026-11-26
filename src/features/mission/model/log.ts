@@ -18,7 +18,7 @@ export function describeTurn({ turn, before, after, observations, identified }: 
   if (after.phase === "escaped") entries.push({ turn, tone: "objective", text: "档案核心已撤离" });
   for (const observation of observations) {
     if (!identified.includes(observation.id)) continue;
-    const detail = observation.sawPlayer ? "观察到移动" : "听见脚步";
+    const detail = observation.sawPlayer ? "观察到移动" : observation.sawCore ? "瞥见滑行的核心" : "听见脚步";
     entries.push({ turn, tone: "alert", text: `守卫 ${observation.id} ${detail}，转入调查` });
   }
   return entries;

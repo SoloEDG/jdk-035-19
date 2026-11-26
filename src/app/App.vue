@@ -6,6 +6,8 @@ import { keyboardIntent, PlayerControls } from "@/features/player";
 import { PatrolPanel } from "@/features/patrol";
 import { AlertPanel, visibleCells } from "@/features/alert";
 import { EventLog, MissionPanel, phaseLabels } from "@/features/mission";
+import { forecastDrop, planDrops } from "@/features/core";
+import { cellLabel, directionLabels, directions, type Direction } from "@/shared/grid";
 import type { Command, Stance } from "@/shared/world";
 import { applyCommand, startSession } from "./session";
 
@@ -15,6 +17,33 @@ const mapGuards = computed(() => session.value.guards.map((guard) => ({
   id: guard.route.id, cell: guard.cell, facing: guard.facing, mode: guard.mode, target: guard.target
 })));
 const visibility = computed(() => visibleCells(archive, mapGuards.value));
+const carrying = computed(() => session.value.core.status === "carried");
+
+const directionNames = Object.keys(directions) as Direction[];
+
+const forecasts = computed(() => {
+  if (!carrying.value || finished.value) return [];
+  return directionNames.flatMap((direction) => {
+    const forecast = forecastDrop(archive, session.value.actor.cell, direction, mapGuards.value, visibility.value);
+    return forecast ? [forecast] : [];
+  });
+});
+
+const plans = computed(() => {
+  if (!carrying.value || finished.value) return [];
+  return planDrops(archive, session.value.actor.cell, mapGuards.value, archive.exit);
+});
+
+const best = computed(() =>
+  plans.value.filter((plan) => plan.feasible)
+    .sort((first, second) => first.toCore + first.toExit - (second.toCore + second.toExit))[0] ?? null);
+
+const hint = computed(() => {
+  if (!carrying.value || finished.value) return null;
+  const plan = best.value;
+  if (!plan) return plans.value.length ? "附近卸放后难以取回，谨慎选择方向" : null;
+  return `建议向${directionLabels[plan.direction]}卸放 · 停稳于 ${cellLabel(plan.rest)} · 约 ${plan.toCore + plan.toExit} 回合取回并撤离`;
+});
 
 function send(command: Command) {
   session.value = applyCommand(session.value, command);
@@ -52,13 +81,14 @@ onUnmounted(() => window.removeEventListener("keydown", onKeydown));
     <div class="workspace-columns">
       <section class="board" aria-label="行动区">
         <SceneMap :level="archive" :player="session.actor" :guards="mapGuards" :visibility="visibility"
-          :secured="session.objective.securedAt !== null" />
+          :secured="session.objective.securedAt !== null" :core="session.core" :forecasts="forecasts"
+          :best-direction="best?.direction ?? null" />
         <MapLegend />
-        <PlayerControls :actor="session.actor" :finished="finished" @command="send" @stance="setStance" />
+        <PlayerControls :actor="session.actor" :finished="finished" :carrying="carrying" @command="send" @stance="setStance" />
         <p v-if="finished" class="outcome" :class="session.objective.phase" role="status">{{ phaseLabels[session.objective.phase] }}</p>
       </section>
       <aside class="telemetry" aria-label="任务情报">
-        <MissionPanel :objective="session.objective" />
+        <MissionPanel :objective="session.objective" :core="session.core" :hint="hint" />
         <AlertPanel :readings="session.readings" />
         <PatrolPanel :guards="session.guards" />
         <EventLog :events="session.log" />

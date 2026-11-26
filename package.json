@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "scripts": { "dev": "vite", "typecheck": "vue-tsc --noEmit", "build": "vite build" },
+  "scripts": { "dev": "vite", "typecheck": "vue-tsc --noEmit", "build": "vite build", "check": "node scripts/run-checks.mjs" },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.2.8",
     "@fontsource/ibm-plex-mono": "^5.2.7",

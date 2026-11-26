@@ -1,4 +1,12 @@
+import type { Direction } from "@/shared/grid";
 import type { Command, Stance } from "@/shared/world";
+
+const moves: Record<string, Direction> = {
+  arrowup: "north", w: "north",
+  arrowright: "east", d: "east",
+  arrowdown: "south", s: "south",
+  arrowleft: "west", a: "west"
+};
 
 const commands: Record<string, Command> = {
   arrowup: { type: "move", direction: "north" },
@@ -20,5 +28,10 @@ export function keyboardIntent(event: KeyboardEvent) {
   if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]")) return null;
   if (event.key === " " && event.target instanceof HTMLElement && event.target.closest("button")) return null;
   const key = event.key.toLowerCase();
+  const direction = moves[key];
+  if (event.shiftKey && direction) {
+    const command: Command = { type: "drop", direction };
+    return { command, stance: undefined };
+  }
   return { command: commands[key], stance: modes[key] };
 }

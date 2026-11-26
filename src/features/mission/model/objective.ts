@@ -6,12 +6,13 @@ export interface Objective {
   readonly securedAt: number | null;
 }
 
-export function markObjective(level: Level, current: Objective, trace: readonly Cell[], caught: boolean, turn: number): Objective {
+export function markObjective(level: Level, current: Objective, trace: readonly Cell[],
+  caught: boolean, turn: number, carrying: boolean): Objective {
   if (caught) return { ...current, phase: "caught" };
   let next = current;
   for (const cell of trace) {
     if (next.phase === "retrieve" && sameCell(cell, level.objective)) next = { phase: "extract", securedAt: turn };
-    if (next.phase === "extract" && sameCell(cell, level.exit)) return { ...next, phase: "escaped" };
+    if (next.phase === "extract" && carrying && sameCell(cell, level.exit)) return { ...next, phase: "escaped" };
   }
   return next;
 }

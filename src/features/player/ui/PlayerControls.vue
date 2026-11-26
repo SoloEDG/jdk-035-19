@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Footprints, Timer, Zap } from "lucide-vue-next";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Footprints, Package, Timer, Zap } from "lucide-vue-next";
+import { directionLabels } from "@/shared/grid";
 import type { Command, Stance } from "@/shared/world";
 import type { Actor } from "../model/actor";
 import { stances } from "../model/stances";
 
-defineProps<{ actor: Actor; finished: boolean }>();
+defineProps<{ actor: Actor; finished: boolean; carrying: boolean }>();
 const emit = defineEmits<{ command: [Command]; stance: [Stance] }>();
 const options = [
   { id: "crouch", icon: Footprints, key: "1" },
@@ -36,6 +37,16 @@ const moves = [
       </button>
       <button type="button" class="wait-button" @click="emit('command', { type: 'wait' })" title="等待一回合 (.)">
         <Timer :size="16" />等待
+      </button>
+    </fieldset>
+    <fieldset class="drop-group" :disabled="finished || !carrying">
+      <legend class="sr-only">卸放档案核心</legend>
+      <span class="drop-label" aria-hidden="true"><Package :size="14" />卸放</span>
+      <button v-for="move in moves" :key="move.direction" type="button" class="drop-button" :data-drop="move.direction"
+        :title="`向${directionLabels[move.direction]}卸下核心 (Shift+方向键)`"
+        :aria-label="`向${directionLabels[move.direction]}卸下核心`"
+        @click="emit('command', { type: 'drop', direction: move.direction })">
+        <component :is="move.icon" :size="13" />
       </button>
     </fieldset>
   </div>

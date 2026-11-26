@@ -1,4 +1,4 @@
-import { cellKey, facingBetween, sameCell, type Direction } from "@/shared/grid";
+import { cellKey, facingBetween, sameCell, type Cell, type Direction } from "@/shared/grid";
 import type { GuardPerception, Level } from "@/shared/world";
 import type { Guard } from "./guards";
 import { nextStep } from "../lib/path";
@@ -22,8 +22,8 @@ function advanceOne(level: Level, guard: Guard, occupied: Set<string>): Guard {
     target: patrolling ? guard.target : null };
 }
 
-export function advanceGuards(level: Level, guards: readonly Guard[]): Guard[] {
-  const occupied = new Set(guards.map((guard) => cellKey(guard.cell)));
+export function advanceGuards(level: Level, guards: readonly Guard[], blocked: readonly Cell[] = []): Guard[] {
+  const occupied = new Set([...guards.map((guard) => cellKey(guard.cell)), ...blocked.map(cellKey)]);
   return guards.map((guard) => {
     occupied.delete(cellKey(guard.cell));
     const moved = advanceOne(level, guard, occupied);

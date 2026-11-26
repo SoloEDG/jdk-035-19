@@ -21,7 +21,7 @@ export interface Level {
 }
 
 export type Stance = "crouch" | "walk" | "dash";
-export type Command = { type: "move"; direction: Direction } | { type: "wait" };
+export type Command = { type: "move"; direction: Direction } | { type: "wait" } | { type: "drop"; direction: Direction };
 export type GuardMode = "patrol" | "investigate" | "search" | "return";
 
 export interface Clue {
@@ -38,6 +38,7 @@ export interface GuardPerception {
   readonly id: string;
   readonly points: number;
   readonly sawPlayer: boolean;
+  readonly sawCore: boolean;
   readonly heard: number;
   readonly clue: Clue | null;
 }

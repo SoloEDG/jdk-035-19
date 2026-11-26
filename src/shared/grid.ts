@@ -26,3 +26,13 @@ export function facingBetween(from: Cell, to: Cell): Direction {
   if (from.x > to.x) return "west";
   return from.y < to.y ? "south" : "north";
 }
+
+export const directionLabels: Record<Direction, string> = { north: "北", east: "东", south: "南", west: "西" };
+
+export const reverseDirection: Record<Direction, Direction> = {
+  north: "south", south: "north", east: "west", west: "east"
+};
+
+export function cellLabel(cell: Cell) {
+  return `${String.fromCharCode(65 + cell.y)}${cell.x + 1}`;
+}
